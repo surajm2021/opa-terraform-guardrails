@@ -49,6 +49,7 @@ flowchart LR
         LIB["lib.terraform<br/>plan helpers"]
         S3["terraform.aws.s3"]
         TAGS["terraform.aws.tags"]
+        NET["terraform.aws.network"]
     end
     DATA["--data<br/>guardrails.yaml"] -.-> POL
     CT --> POL
@@ -91,6 +92,7 @@ Try it on the included examples first:
 conftest test --all-namespaces --policy policy examples/plans/s3-compliant.json     # passes
 conftest test --all-namespaces --policy policy examples/plans/s3-violations.json    # 5 failures
 conftest test --all-namespaces --policy policy examples/plans/tags-violations.json  # 2 failures
+conftest test --all-namespaces --policy policy examples/plans/network-violations.json  # 4 failures
 
 # with organisation settings (an extra required tag and allowed values)
 conftest test --all-namespaces --policy policy --data examples/data \
@@ -103,6 +105,7 @@ conftest test --all-namespaces --policy policy --data examples/data \
 |---------|----------------|--------|
 | `terraform.aws.s3` | `aws_s3_bucket`, `aws_s3_bucket_public_access_block`, `aws_s3_account_public_access_block`, `aws_s3_bucket_acl` | Buckets not covered by Block Public Access with all four settings on; public access blocks with any setting off; `public-read`, `public-read-write` and `authenticated-read` canned ACLs |
 | `terraform.aws.tags` | Every taggable resource | Missing or blank required tags (default `Owner`, `Environment`); tag values outside an allowed list |
+| `terraform.aws.network` | `aws_security_group`, `aws_security_group_rule`, `aws_vpc_security_group_ingress_rule` | Ingress from `0.0.0.0/0` or `::/0` that allows all protocols or reaches a sensitive port (SSH, RDP, databases, caches, cluster APIs) |
 
 ### `terraform.aws.s3`: no public buckets
 
@@ -141,6 +144,35 @@ FAIL - plan.json - terraform.aws.tags - aws_security_group.web: tag Environment 
 - A tag counts as present if its value is only known after apply.
 - Resources that can't be tagged (public access blocks, IAM policy attachments, ...) are ignored.
 
+### `terraform.aws.network`: no internet-facing admin or data ports
+
+Opening SSH to the world "just for a minute" is how a lot of incidents start. The policy checks
+every way Terraform can add an ingress rule:
+
+| Resource | Where the rule is |
+|----------|-------------------|
+| `aws_security_group` | inline `ingress` blocks (`cidr_blocks`, `ipv6_cidr_blocks`) |
+| `aws_security_group_rule` | `type = "ingress"` (`cidr_blocks`, `ipv6_cidr_blocks`) |
+| `aws_vpc_security_group_ingress_rule` | `cidr_ipv4`, `cidr_ipv6` |
+
+A rule is denied when its source is `0.0.0.0/0` or `::/0` and either it allows every protocol
+(`-1`), or its TCP/UDP port range includes a sensitive port. Wide ranges are reported once, with
+every sensitive port they expose:
+
+```text
+FAIL - plan.json - terraform.aws.network - aws_security_group.bastion: ingress from 0.0.0.0/0 on port 22 exposes 22 (SSH)
+FAIL - plan.json - terraform.aws.network - aws_vpc_security_group_ingress_rule.wide_open: ingress from 0.0.0.0/0 on ports 1000-7000 exposes 1433 (SQL Server), 1521 (Oracle), ...
+```
+
+Default sensitive ports: 22 (SSH), 23 (Telnet), 135 (MS RPC), 445 (SMB), 1433 (SQL Server),
+1521 (Oracle), 2375/2376 (Docker API), 3306 (MySQL), 3389 (RDP), 5432 (PostgreSQL), 5601 (Kibana),
+6379 (Redis), 6443 (Kubernetes API), 9200 (Elasticsearch), 11211 (Memcached) and 27017 (MongoDB).
+Web ports 80 and 443 are allowed from anywhere, and rules whose source is another security group
+or a private range are fine. Egress rules aren't checked.
+
+Instead of opening SSH or RDP, use AWS Systems Manager Session Manager, which needs no inbound
+ports at all.
+
 ## Configuration
 
 Policies that need organisation-specific values read them from `data.guardrails`, which conftest
@@ -165,6 +197,7 @@ conftest test --all-namespaces --policy policy --data examples/data plan.json
 |-----|---------|---------|
 | `guardrails.required_tags` | `terraform.aws.tags` | `["Owner", "Environment"]` |
 | `guardrails.tag_values` | `terraform.aws.tags` | `{}` (any value) |
+| `guardrails.sensitive_ports` | `terraform.aws.network` | the list above, as `{"22": "SSH", ...}` (port numbers as strings) |
 
 ## How plans are read
 
@@ -207,7 +240,8 @@ opa-terraform-guardrails/
 │   │   └── terraform.rego   # plan helpers shared by every policy
 │   └── aws/
 │       ├── s3.rego          # terraform.aws.s3
-│       └── tags.rego        # terraform.aws.tags
+│       ├── tags.rego        # terraform.aws.tags
+│       └── network.rego     # terraform.aws.network
 ├── examples/
 │   ├── data/                # example guardrail settings for --data
 │   └── plans/               # sample `terraform show -json` output, passing and failing
@@ -217,7 +251,6 @@ opa-terraform-guardrails/
 
 ## Roadmap
 
-- [ ] No 0.0.0.0/0 ingress on sensitive ports
 - [ ] RDS encrypted and not publicly accessible
 - [ ] KMS key rotation enabled
 - [ ] `opa test` suites with plan fixtures

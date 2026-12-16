@@ -9,6 +9,9 @@ aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once i
 
 ### Added
 
+- `terraform.aws.network` policy: deny ingress from `0.0.0.0/0` or `::/0` that allows all protocols
+  or reaches a sensitive port, across inline security group rules, `aws_security_group_rule` and
+  `aws_vpc_security_group_ingress_rule`; the port list is configurable via `data.guardrails`.
 - `terraform.aws.tags` policy: every taggable resource needs the required tags (default `Owner` and
   `Environment`, including provider `default_tags`), with optional allowed values per tag.
 - `data.guardrails` settings loaded with conftest `--data`, and `examples/data/guardrails.yaml`.

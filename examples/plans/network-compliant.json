@@ -1,0 +1,133 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.8",
+  "resource_changes": [
+    {
+      "address": "aws_security_group.web",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "web",
+          "ingress": [
+            {
+              "from_port": 443,
+              "to_port": 443,
+              "protocol": "tcp",
+              "cidr_blocks": [
+                "0.0.0.0/0"
+              ],
+              "ipv6_cidr_blocks": [
+                "::/0"
+              ],
+              "security_groups": [],
+              "self": false,
+              "description": "",
+              "prefix_list_ids": []
+            },
+            {
+              "from_port": 80,
+              "to_port": 80,
+              "protocol": "tcp",
+              "cidr_blocks": [
+                "0.0.0.0/0"
+              ],
+              "ipv6_cidr_blocks": [],
+              "security_groups": [],
+              "self": false,
+              "description": "",
+              "prefix_list_ids": []
+            },
+            {
+              "from_port": 22,
+              "to_port": 22,
+              "protocol": "tcp",
+              "cidr_blocks": [
+                "10.0.0.0/8"
+              ],
+              "ipv6_cidr_blocks": [],
+              "security_groups": [],
+              "self": false,
+              "description": "",
+              "prefix_list_ids": []
+            }
+          ],
+          "tags": {
+            "Owner": "platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "platform",
+            "Environment": "prod"
+          },
+          "revoke_rules_on_delete": false
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.db_from_app",
+      "mode": "managed",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "name": "db_from_app",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "from_port": 5432,
+          "to_port": 5432,
+          "ip_protocol": "tcp",
+          "cidr_ipv4": null,
+          "cidr_ipv6": null,
+          "referenced_security_group_id": "sg-0a1b2c3d4e5f60718",
+          "tags": {
+            "Owner": "platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "platform",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_security_group_rule.ssh_out",
+      "mode": "managed",
+      "type": "aws_security_group_rule",
+      "name": "ssh_out",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "type": "egress",
+          "from_port": 22,
+          "to_port": 22,
+          "protocol": "tcp",
+          "cidr_blocks": [
+            "0.0.0.0/0"
+          ]
+        },
+        "after_unknown": {}
+      }
+    }
+  ],
+  "configuration": {
+    "root_module": {
+      "resources": []
+    }
+  }
+}

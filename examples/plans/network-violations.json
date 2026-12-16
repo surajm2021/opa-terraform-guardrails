@@ -1,0 +1,159 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.8",
+  "resource_changes": [
+    {
+      "address": "aws_security_group.bastion",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "bastion",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "bastion",
+          "ingress": [
+            {
+              "from_port": 22,
+              "to_port": 22,
+              "protocol": "tcp",
+              "cidr_blocks": [
+                "0.0.0.0/0"
+              ],
+              "ipv6_cidr_blocks": [],
+              "security_groups": [],
+              "self": false,
+              "description": "",
+              "prefix_list_ids": []
+            },
+            {
+              "from_port": 443,
+              "to_port": 443,
+              "protocol": "tcp",
+              "cidr_blocks": [
+                "0.0.0.0/0"
+              ],
+              "ipv6_cidr_blocks": [],
+              "security_groups": [],
+              "self": false,
+              "description": "",
+              "prefix_list_ids": []
+            }
+          ],
+          "tags": {
+            "Owner": "platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "platform",
+            "Environment": "prod"
+          },
+          "revoke_rules_on_delete": false
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_security_group.legacy",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "legacy",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "legacy",
+          "ingress": [
+            {
+              "from_port": 0,
+              "to_port": 0,
+              "protocol": "-1",
+              "cidr_blocks": [
+                "0.0.0.0/0"
+              ],
+              "ipv6_cidr_blocks": [],
+              "security_groups": [],
+              "self": false,
+              "description": "",
+              "prefix_list_ids": []
+            }
+          ],
+          "tags": {
+            "Owner": "platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "platform",
+            "Environment": "prod"
+          },
+          "revoke_rules_on_delete": false
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_security_group_rule.mysql",
+      "mode": "managed",
+      "type": "aws_security_group_rule",
+      "name": "mysql",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "type": "ingress",
+          "from_port": 3306,
+          "to_port": 3306,
+          "protocol": "tcp",
+          "cidr_blocks": [],
+          "ipv6_cidr_blocks": [
+            "::/0"
+          ]
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.wide_open",
+      "mode": "managed",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "name": "wide_open",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "from_port": 1000,
+          "to_port": 7000,
+          "ip_protocol": "tcp",
+          "cidr_ipv4": "0.0.0.0/0",
+          "cidr_ipv6": null,
+          "tags": {
+            "Owner": "platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "platform",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {}
+      }
+    }
+  ],
+  "configuration": {
+    "root_module": {
+      "resources": []
+    }
+  }
+}
