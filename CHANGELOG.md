@@ -9,6 +9,9 @@ aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once i
 
 ### Added
 
+- `terraform.aws.tags` policy: every taggable resource needs the required tags (default `Owner` and
+  `Environment`, including provider `default_tags`), with optional allowed values per tag.
+- `data.guardrails` settings loaded with conftest `--data`, and `examples/data/guardrails.yaml`.
 - `terraform.aws.s3` policy: buckets must be covered by S3 Block Public Access (bucket-level or
   account-level) with all four settings enabled, public access blocks can't turn a setting off, and
   public canned ACLs are denied.

@@ -1,0 +1,8 @@
+# Example guardrail settings. Pass with: conftest test --all-namespaces --data examples/data ...
+guardrails:
+  required_tags:
+    - Owner
+    - Environment
+    - CostCenter
+  tag_values:
+    Environment: [dev, staging, prod]

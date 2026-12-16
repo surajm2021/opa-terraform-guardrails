@@ -15,7 +15,15 @@
         "before": null,
         "after": {
           "bucket": "acme-partner-exports",
-          "force_destroy": false
+          "force_destroy": false,
+          "tags": {
+            "Owner": "platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "platform",
+            "Environment": "prod"
+          }
         },
         "after_unknown": {}
       }
@@ -33,7 +41,15 @@
         "before": null,
         "after": {
           "bucket": "acme-static-assets",
-          "force_destroy": false
+          "force_destroy": false,
+          "tags": {
+            "Owner": "platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "platform",
+            "Environment": "prod"
+          }
         },
         "after_unknown": {}
       }

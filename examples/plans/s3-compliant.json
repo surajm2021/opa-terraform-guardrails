@@ -17,7 +17,12 @@
           "bucket": "acme-app-logs",
           "force_destroy": false,
           "tags": {
-            "Owner": "platform"
+            "Owner": "platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "platform",
+            "Environment": "prod"
           }
         },
         "after_unknown": {}
@@ -58,7 +63,15 @@
         "before": null,
         "after": {
           "bucket": "acme-user-uploads",
-          "force_destroy": false
+          "force_destroy": false,
+          "tags": {
+            "Owner": "platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "platform",
+            "Environment": "prod"
+          }
         },
         "after_unknown": {}
       },

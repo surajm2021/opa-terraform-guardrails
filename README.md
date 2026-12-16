@@ -31,6 +31,7 @@ FAIL - examples/plans/s3-violations.json - terraform.aws.s3 - aws_s3_bucket_publ
 - [How it works](#how-it-works)
 - [Quick start](#quick-start)
 - [Policies](#policies)
+- [Configuration](#configuration)
 - [How plans are read](#how-plans-are-read)
 - [Running with OPA directly](#running-with-opa-directly)
 - [Project layout](#project-layout)
@@ -47,7 +48,9 @@ flowchart LR
     subgraph POL["policy/"]
         LIB["lib.terraform<br/>plan helpers"]
         S3["terraform.aws.s3"]
+        TAGS["terraform.aws.tags"]
     end
+    DATA["--data<br/>guardrails.yaml"] -.-> POL
     CT --> POL
     POL --> OUT{"deny messages?"}
     OUT -->|"none"| PASS["exit 0<br/>apply can go ahead"]
@@ -85,8 +88,13 @@ without the flag conftest only evaluates the `main` package.
 Try it on the included examples first:
 
 ```bash
-conftest test --all-namespaces --policy policy examples/plans/s3-compliant.json   # passes
-conftest test --all-namespaces --policy policy examples/plans/s3-violations.json  # 5 failures
+conftest test --all-namespaces --policy policy examples/plans/s3-compliant.json     # passes
+conftest test --all-namespaces --policy policy examples/plans/s3-violations.json    # 5 failures
+conftest test --all-namespaces --policy policy examples/plans/tags-violations.json  # 2 failures
+
+# with organisation settings (an extra required tag and allowed values)
+conftest test --all-namespaces --policy policy --data examples/data \
+  examples/plans/tags-violations.json                                             # 4 failures
 ```
 
 ## Policies
@@ -94,6 +102,7 @@ conftest test --all-namespaces --policy policy examples/plans/s3-violations.json
 | Package | Resource types | Denies |
 |---------|----------------|--------|
 | `terraform.aws.s3` | `aws_s3_bucket`, `aws_s3_bucket_public_access_block`, `aws_s3_account_public_access_block`, `aws_s3_bucket_acl` | Buckets not covered by Block Public Access with all four settings on; public access blocks with any setting off; `public-read`, `public-read-write` and `authenticated-read` canned ACLs |
+| `terraform.aws.tags` | Every taggable resource | Missing or blank required tags (default `Owner`, `Environment`); tag values outside an allowed list |
 
 ### `terraform.aws.s3`: no public buckets
 
@@ -114,6 +123,48 @@ argument of `aws_s3_bucket`.
 **Intentionally public buckets** (static websites behind CloudFront are the usual case) are better
 served by a private bucket with an origin access control. Exceptions through a data file are on
 the [roadmap](#roadmap).
+
+### `terraform.aws.tags`: required tags
+
+Tags drive cost allocation, ownership and automation, and missing ones are painful to backfill.
+The policy applies to every resource the AWS provider can tag (those with a `tags_all`
+attribute in the plan) and reports, in one message per resource, every required tag that is
+missing or blank:
+
+```text
+FAIL - plan.json - terraform.aws.tags - aws_instance.web: missing required tags: CostCenter, Owner
+FAIL - plan.json - terraform.aws.tags - aws_security_group.web: tag Environment is "production"; allowed values: dev, prod, staging
+```
+
+- `tags_all` includes the provider's `default_tags`, so tags set once in the provider block count
+  for every resource. That's the easiest way to satisfy this policy.
+- A tag counts as present if its value is only known after apply.
+- Resources that can't be tagged (public access blocks, IAM policy attachments, ...) are ignored.
+
+## Configuration
+
+Policies that need organisation-specific values read them from `data.guardrails`, which conftest
+loads from YAML or JSON files passed with `--data`. Without a data file, the defaults apply.
+
+```yaml
+# examples/data/guardrails.yaml
+guardrails:
+  required_tags:          # default: [Owner, Environment]
+    - Owner
+    - Environment
+    - CostCenter
+  tag_values:             # default: no restrictions
+    Environment: [dev, staging, prod]
+```
+
+```bash
+conftest test --all-namespaces --policy policy --data examples/data plan.json
+```
+
+| Key | Used by | Default |
+|-----|---------|---------|
+| `guardrails.required_tags` | `terraform.aws.tags` | `["Owner", "Environment"]` |
+| `guardrails.tag_values` | `terraform.aws.tags` | `{}` (any value) |
 
 ## How plans are read
 
@@ -155,8 +206,10 @@ opa-terraform-guardrails/
 │   ├── lib/
 │   │   └── terraform.rego   # plan helpers shared by every policy
 │   └── aws/
-│       └── s3.rego          # terraform.aws.s3
+│       ├── s3.rego          # terraform.aws.s3
+│       └── tags.rego        # terraform.aws.tags
 ├── examples/
+│   ├── data/                # example guardrail settings for --data
 │   └── plans/               # sample `terraform show -json` output, passing and failing
 ├── CHANGELOG.md
 └── CONTRIBUTING.md
@@ -164,7 +217,6 @@ opa-terraform-guardrails/
 
 ## Roadmap
 
-- [ ] Required tags policy
 - [ ] No 0.0.0.0/0 ingress on sensitive ports
 - [ ] RDS encrypted and not publicly accessible
 - [ ] KMS key rotation enabled
