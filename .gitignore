@@ -1,0 +1,6 @@
+# Terraform plans can contain secrets; only the sanitised examples belong in the repo.
+*.tfplan
+tfplan
+plan.json
+.terraform/
+.DS_Store

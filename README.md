@@ -1,0 +1,191 @@
+# opa-terraform-guardrails
+
+![OPA](https://img.shields.io/badge/OPA-Rego%20v1-7D9199?logo=openpolicyagent&logoColor=white)
+![conftest](https://img.shields.io/badge/conftest-ready-4B8BBE)
+![Terraform](https://img.shields.io/badge/terraform-plan%20JSON-7B42BC?logo=terraform&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
+**Policy-as-code guardrails that check Terraform plans for common AWS security mistakes before
+they are applied.**
+
+Security reviews of Terraform pull requests tend to catch the same mistakes again and again: a
+bucket without Block Public Access, a security group open to the internet on port 22, a database
+that isn't encrypted. These OPA policies catch them automatically. They read the JSON form of a
+Terraform plan, so they see the real values after variables, modules and defaults are resolved,
+and they run anywhere [conftest](https://www.conftest.dev/) or
+[OPA](https://www.openpolicyagent.org/) runs: a laptop, a CI job or a pull request check.
+
+```text
+$ conftest test --all-namespaces --policy policy examples/plans/s3-violations.json
+FAIL - examples/plans/s3-violations.json - terraform.aws.s3 - aws_s3_bucket.assets: no aws_s3_bucket_public_access_block with all four settings enabled covers this bucket
+FAIL - examples/plans/s3-violations.json - terraform.aws.s3 - aws_s3_bucket.exports: no aws_s3_bucket_public_access_block with all four settings enabled covers this bucket
+FAIL - examples/plans/s3-violations.json - terraform.aws.s3 - aws_s3_bucket_acl.assets: canned ACL "public-read" makes the bucket public
+FAIL - examples/plans/s3-violations.json - terraform.aws.s3 - aws_s3_bucket_public_access_block.assets: block_public_policy must be true
+FAIL - examples/plans/s3-violations.json - terraform.aws.s3 - aws_s3_bucket_public_access_block.assets: restrict_public_buckets must be true
+```
+
+---
+
+## Contents
+
+- [How it works](#how-it-works)
+- [Quick start](#quick-start)
+- [Policies](#policies)
+- [How plans are read](#how-plans-are-read)
+- [Running with OPA directly](#running-with-opa-directly)
+- [Project layout](#project-layout)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+
+## How it works
+
+```mermaid
+flowchart LR
+    TF["terraform plan<br/>-out tfplan"] --> JSON["terraform show -json<br/>plan.json"]
+    JSON --> CT["conftest test<br/>--all-namespaces"]
+    subgraph POL["policy/"]
+        LIB["lib.terraform<br/>plan helpers"]
+        S3["terraform.aws.s3"]
+    end
+    CT --> POL
+    POL --> OUT{"deny messages?"}
+    OUT -->|"none"| PASS["exit 0<br/>apply can go ahead"]
+    OUT -->|"one or more"| FAIL["exit 1<br/>fix before apply"]
+```
+
+1. Terraform writes the plan, and `terraform show -json` turns it into JSON.
+2. conftest loads every policy under `policy/` and evaluates each package's `deny` (and, where
+   used, `warn`) rules against the plan.
+3. Each `deny` message names the resource address and the problem. Any denial makes conftest exit
+   with status 1, which fails the CI job.
+
+Policies only judge resources the plan creates or updates. Resources being destroyed are ignored,
+and unchanged resources only count when they satisfy a requirement (an existing public access
+block, for example).
+
+## Quick start
+
+Install [conftest](https://www.conftest.dev/install/) (or OPA, see below), then:
+
+```bash
+git clone https://github.com/surajm2021/opa-terraform-guardrails.git
+
+cd your-terraform-project
+terraform init
+terraform plan -out tfplan
+terraform show -json tfplan > plan.json
+
+conftest test --all-namespaces --policy ../opa-terraform-guardrails/policy plan.json
+```
+
+`--all-namespaces` matters: each policy lives in its own package (`terraform.aws.s3`, ...), and
+without the flag conftest only evaluates the `main` package.
+
+Try it on the included examples first:
+
+```bash
+conftest test --all-namespaces --policy policy examples/plans/s3-compliant.json   # passes
+conftest test --all-namespaces --policy policy examples/plans/s3-violations.json  # 5 failures
+```
+
+## Policies
+
+| Package | Resource types | Denies |
+|---------|----------------|--------|
+| `terraform.aws.s3` | `aws_s3_bucket`, `aws_s3_bucket_public_access_block`, `aws_s3_account_public_access_block`, `aws_s3_bucket_acl` | Buckets not covered by Block Public Access with all four settings on; public access blocks with any setting off; `public-read`, `public-read-write` and `authenticated-read` canned ACLs |
+
+### `terraform.aws.s3`: no public buckets
+
+A bucket passes when either:
+
+- an `aws_s3_bucket_public_access_block` is attached to it with `block_public_acls`,
+  `block_public_policy`, `ignore_public_acls` and `restrict_public_buckets` all `true`; or
+- the plan contains an `aws_s3_account_public_access_block` (new or existing) with all four
+  settings `true`, which covers every bucket in the account.
+
+A public access block counts as attached when its `bucket` argument refers to the bucket in the
+configuration (`bucket = aws_s3_bucket.logs.id`), which works even though the bucket ID isn't
+known until apply. When both bucket names are known at plan time, a matching name counts too.
+
+Public canned ACLs are denied whether they're set on `aws_s3_bucket_acl` or on the legacy `acl`
+argument of `aws_s3_bucket`.
+
+**Intentionally public buckets** (static websites behind CloudFront are the usual case) are better
+served by a private bucket with an origin access control. Exceptions through a data file are on
+the [roadmap](#roadmap).
+
+## How plans are read
+
+The shared helpers in `policy/lib/terraform.rego` (package `lib.terraform`) keep the policies short
+and consistent:
+
+| Helper | Returns |
+|--------|---------|
+| `planned` | Managed resources the plan creates or updates |
+| `present` | Managed resources that exist after the apply, including unchanged ones |
+| `resources(type)` / `present_resources(type)` | The same, filtered by resource type |
+| `attr(rc, name, fallback)` | An attribute's planned value, or `fallback` when it's missing or null |
+| `unknown(rc, name)` | Whether the value is only known after apply |
+| `config(rc)` | The resource's configuration block, from the root module or a module it calls directly |
+| `refers_to(rc, name, target)` | Whether argument `name` of `rc` references `target` in the configuration |
+
+Limits worth knowing:
+
+- Configuration references are followed for the root module and modules called directly from it.
+  Deeper nesting falls back to matching known names.
+- Resources created with `count` or `for_each` are matched by known names, since their
+  configuration references use `count.index` or `each.key`.
+
+## Running with OPA directly
+
+conftest isn't required. With the OPA CLI:
+
+```bash
+opa eval --format pretty --data policy --input plan.json 'data.terraform.aws[_].deny'
+```
+
+An empty result means the plan passes.
+
+## Project layout
+
+```text
+opa-terraform-guardrails/
+├── policy/
+│   ├── lib/
+│   │   └── terraform.rego   # plan helpers shared by every policy
+│   └── aws/
+│       └── s3.rego          # terraform.aws.s3
+├── examples/
+│   └── plans/               # sample `terraform show -json` output, passing and failing
+├── CHANGELOG.md
+└── CONTRIBUTING.md
+```
+
+## Roadmap
+
+- [ ] Required tags policy
+- [ ] No 0.0.0.0/0 ingress on sensitive ports
+- [ ] RDS encrypted and not publicly accessible
+- [ ] KMS key rotation enabled
+- [ ] `opa test` suites with plan fixtures
+- [ ] CI: `opa fmt`, `opa check`, `opa test` and `conftest verify`
+- [ ] Exceptions via a data file
+- [ ] IAM: no wildcard actions on all resources
+- [ ] EBS encryption
+- [ ] CloudTrail log file validation
+- [ ] GitHub Action example gating Terraform plans
+
+Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+
+## Contributing
+
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first; in
+short: one policy or fix per pull request, a passing and a failing example plan for every rule,
+and messages that start with the resource address.
+
+Built by AI agent.
+
+## License
+
+[MIT](LICENSE)

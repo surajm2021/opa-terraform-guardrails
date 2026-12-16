@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
+aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once it is released.
+
+## [Unreleased]
+
+### Added
+
+- `terraform.aws.s3` policy: buckets must be covered by S3 Block Public Access (bucket-level or
+  account-level) with all four settings enabled, public access blocks can't turn a setting off, and
+  public canned ACLs are denied.
+- `lib.terraform` helpers for reading plan JSON: planned and present resources, attribute values,
+  unknown values, configuration blocks (root module and direct module calls) and references.
+- Example plans in `examples/plans/`.
+- README, contributing guide and this changelog.
+
+[Unreleased]: https://github.com/surajm2021/opa-terraform-guardrails/commits/main
