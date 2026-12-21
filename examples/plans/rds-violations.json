@@ -1,0 +1,136 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.8",
+  "resource_changes": [
+    {
+      "address": "aws_db_instance.legacy",
+      "mode": "managed",
+      "type": "aws_db_instance",
+      "name": "legacy",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "identifier": "legacy",
+          "engine": "mysql",
+          "engine_version": "8.0.39",
+          "instance_class": "db.t3.medium",
+          "storage_encrypted": false,
+          "publicly_accessible": true,
+          "backup_retention_period": 1,
+          "deletion_protection": false,
+          "replicate_source_db": null,
+          "tags": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_db_instance.orders_replica",
+      "mode": "managed",
+      "type": "aws_db_instance",
+      "name": "orders_replica",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "identifier": "orders-replica",
+          "engine": "postgres",
+          "instance_class": "db.r6g.large",
+          "storage_encrypted": false,
+          "publicly_accessible": false,
+          "backup_retention_period": 0,
+          "deletion_protection": false,
+          "replicate_source_db": "orders",
+          "tags": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_rds_cluster.reports",
+      "mode": "managed",
+      "type": "aws_rds_cluster",
+      "name": "reports",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "cluster_identifier": "reports",
+          "engine": "aurora-mysql",
+          "engine_mode": "provisioned",
+          "storage_encrypted": false,
+          "backup_retention_period": 1,
+          "deletion_protection": false,
+          "tags": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_rds_cluster_instance.reports_1",
+      "mode": "managed",
+      "type": "aws_rds_cluster_instance",
+      "name": "reports_1",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "identifier": "reports-1",
+          "engine": "aurora-mysql",
+          "instance_class": "db.r6g.large",
+          "publicly_accessible": true,
+          "tags": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {
+          "cluster_identifier": true
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "root_module": {
+      "resources": []
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.8",
+  "resource_changes": [
+    {
+      "address": "aws_db_instance.orders",
+      "mode": "managed",
+      "type": "aws_db_instance",
+      "name": "orders",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "identifier": "orders",
+          "engine": "postgres",
+          "engine_version": "16.4",
+          "instance_class": "db.r6g.large",
+          "storage_encrypted": true,
+          "publicly_accessible": false,
+          "backup_retention_period": 14,
+          "deletion_protection": true,
+          "multi_az": true,
+          "replicate_source_db": null,
+          "tags": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {
+          "kms_key_id": true
+        }
+      }
+    },
+    {
+      "address": "aws_rds_cluster.analytics",
+      "mode": "managed",
+      "type": "aws_rds_cluster",
+      "name": "analytics",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "cluster_identifier": "analytics",
+          "engine": "aurora-postgresql",
+          "engine_mode": "provisioned",
+          "storage_encrypted": true,
+          "backup_retention_period": 7,
+          "deletion_protection": true,
+          "tags": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_rds_cluster_instance.analytics_1",
+      "mode": "managed",
+      "type": "aws_rds_cluster_instance",
+      "name": "analytics_1",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "identifier": "analytics-1",
+          "engine": "aurora-postgresql",
+          "instance_class": "db.r6g.large",
+          "publicly_accessible": false,
+          "tags": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "data-platform",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {
+          "cluster_identifier": true
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "root_module": {
+      "resources": []
+    }
+  }
+}

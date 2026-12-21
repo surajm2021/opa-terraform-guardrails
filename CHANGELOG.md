@@ -9,6 +9,9 @@ aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once i
 
 ### Added
 
+- `terraform.aws.rds` policy: deny unencrypted RDS instances and Aurora clusters and publicly
+  accessible instances; warn on backup retention below `min_backup_retention_days` (default 7) and
+  on missing deletion protection. Read replicas are only checked for public access.
 - `terraform.aws.network` policy: deny ingress from `0.0.0.0/0` or `::/0` that allows all protocols
   or reaches a sensitive port, across inline security group rules, `aws_security_group_rule` and
   `aws_vpc_security_group_ingress_rule`; the port list is configurable via `data.guardrails`.
