@@ -1,0 +1,110 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.8",
+  "resource_changes": [
+    {
+      "address": "aws_kms_key.logs",
+      "mode": "managed",
+      "type": "aws_kms_key",
+      "name": "logs",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "description": "Log archive",
+          "customer_master_key_spec": "SYMMETRIC_DEFAULT",
+          "key_usage": "ENCRYPT_DECRYPT",
+          "enable_key_rotation": false,
+          "rotation_period_in_days": null,
+          "deletion_window_in_days": 30,
+          "is_enabled": true,
+          "multi_region": false,
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"EnableRootAccess\", \"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::123456789012:root\"}, \"Action\": \"kms:*\", \"Resource\": \"*\"}]}",
+          "tags": {
+            "Owner": "security",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "security",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_kms_key.backups",
+      "mode": "managed",
+      "type": "aws_kms_key",
+      "name": "backups",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "description": "Backups",
+          "customer_master_key_spec": "SYMMETRIC_DEFAULT",
+          "key_usage": "ENCRYPT_DECRYPT",
+          "enable_key_rotation": true,
+          "rotation_period_in_days": 730,
+          "deletion_window_in_days": 30,
+          "is_enabled": true,
+          "multi_region": false,
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"EnableRootAccess\", \"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::123456789012:root\"}, \"Action\": \"kms:*\", \"Resource\": \"*\"}]}",
+          "tags": {
+            "Owner": "security",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "security",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_kms_key.shared",
+      "mode": "managed",
+      "type": "aws_kms_key",
+      "name": "shared",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "description": "Shared",
+          "customer_master_key_spec": "SYMMETRIC_DEFAULT",
+          "key_usage": "ENCRYPT_DECRYPT",
+          "enable_key_rotation": true,
+          "rotation_period_in_days": 365,
+          "deletion_window_in_days": 7,
+          "is_enabled": true,
+          "multi_region": false,
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"EnableRootAccess\", \"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::123456789012:root\"}, \"Action\": \"kms:*\", \"Resource\": \"*\"}, {\"Sid\": \"AllowAll\", \"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"kms:*\", \"Resource\": \"*\"}, {\"Effect\": \"Allow\", \"Principal\": {\"AWS\": [\"*\"]}, \"Action\": \"kms:Decrypt\", \"Resource\": \"*\"}]}",
+          "tags": {
+            "Owner": "security",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "security",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {}
+      }
+    }
+  ],
+  "configuration": {
+    "root_module": {
+      "resources": []
+    }
+  }
+}

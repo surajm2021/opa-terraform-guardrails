@@ -9,6 +9,9 @@ aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once i
 
 ### Added
 
+- `terraform.aws.kms` policy: deny symmetric keys without automatic rotation, rotation periods over
+  `max_key_rotation_days` (default 365) and key policy statements that allow any principal without a
+  condition; warn on deletion windows shorter than `min_key_deletion_window_days` (default 30).
 - `terraform.aws.rds` policy: deny unencrypted RDS instances and Aurora clusters and publicly
   accessible instances; warn on backup retention below `min_backup_retention_days` (default 7) and
   on missing deletion protection. Read replicas are only checked for public access.

@@ -1,0 +1,129 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.8",
+  "resource_changes": [
+    {
+      "address": "aws_kms_key.data",
+      "mode": "managed",
+      "type": "aws_kms_key",
+      "name": "data",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "description": "Application data",
+          "customer_master_key_spec": "SYMMETRIC_DEFAULT",
+          "key_usage": "ENCRYPT_DECRYPT",
+          "enable_key_rotation": true,
+          "rotation_period_in_days": 365,
+          "deletion_window_in_days": 30,
+          "is_enabled": true,
+          "multi_region": false,
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"EnableRootAccess\", \"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::123456789012:root\"}, \"Action\": \"kms:*\", \"Resource\": \"*\"}]}",
+          "tags": {
+            "Owner": "security",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "security",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_kms_key.signing",
+      "mode": "managed",
+      "type": "aws_kms_key",
+      "name": "signing",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "description": "Release signing",
+          "customer_master_key_spec": "RSA_2048",
+          "key_usage": "SIGN_VERIFY",
+          "enable_key_rotation": false,
+          "rotation_period_in_days": null,
+          "deletion_window_in_days": 30,
+          "is_enabled": true,
+          "multi_region": false,
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"EnableRootAccess\", \"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::123456789012:root\"}, \"Action\": \"kms:*\", \"Resource\": \"*\"}]}",
+          "tags": {
+            "Owner": "security",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "security",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_kms_key.cross_account",
+      "mode": "managed",
+      "type": "aws_kms_key",
+      "name": "cross_account",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "description": "Shared with the org",
+          "customer_master_key_spec": "SYMMETRIC_DEFAULT",
+          "key_usage": "ENCRYPT_DECRYPT",
+          "enable_key_rotation": true,
+          "rotation_period_in_days": 365,
+          "deletion_window_in_days": 30,
+          "is_enabled": true,
+          "multi_region": false,
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"EnableRootAccess\", \"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::123456789012:root\"}, \"Action\": \"kms:*\", \"Resource\": \"*\"}, {\"Sid\": \"AllowOrgDecrypt\", \"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"*\"}, \"Action\": [\"kms:Decrypt\"], \"Resource\": \"*\", \"Condition\": {\"StringEquals\": {\"aws:PrincipalOrgID\": \"o-a1b2c3d4e5\"}}}]}",
+          "tags": {
+            "Owner": "security",
+            "Environment": "prod"
+          },
+          "tags_all": {
+            "Owner": "security",
+            "Environment": "prod"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_kms_alias.data",
+      "mode": "managed",
+      "type": "aws_kms_alias",
+      "name": "data",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "alias/app-data"
+        },
+        "after_unknown": {
+          "target_key_id": true
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "root_module": {
+      "resources": []
+    }
+  }
+}

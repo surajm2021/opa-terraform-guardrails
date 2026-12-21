@@ -51,6 +51,7 @@ flowchart LR
         TAGS["terraform.aws.tags"]
         NET["terraform.aws.network"]
         RDS["terraform.aws.rds"]
+        KMS["terraform.aws.kms"]
     end
     DATA["--data<br/>guardrails.yaml"] -.-> POL
     CT --> POL
@@ -97,6 +98,7 @@ conftest test --all-namespaces --policy policy examples/plans/s3-violations.json
 conftest test --all-namespaces --policy policy examples/plans/tags-violations.json  # 2 failures
 conftest test --all-namespaces --policy policy examples/plans/network-violations.json  # 4 failures
 conftest test --all-namespaces --policy policy examples/plans/rds-violations.json  # 4 failures, 4 warnings
+conftest test --all-namespaces --policy policy examples/plans/kms-violations.json  # 4 failures, 1 warning
 
 # with organisation settings (an extra required tag and allowed values)
 conftest test --all-namespaces --policy policy --data examples/data \
@@ -111,6 +113,7 @@ conftest test --all-namespaces --policy policy --data examples/data \
 | `terraform.aws.tags` | Every taggable resource | Missing or blank required tags (default `Owner`, `Environment`); tag values outside an allowed list |
 | `terraform.aws.network` | `aws_security_group`, `aws_security_group_rule`, `aws_vpc_security_group_ingress_rule` | Ingress from `0.0.0.0/0` or `::/0` that allows all protocols or reaches a sensitive port (SSH, RDP, databases, caches, cluster APIs) |
 | `terraform.aws.rds` | `aws_db_instance`, `aws_rds_cluster`, `aws_rds_cluster_instance` | Unencrypted storage; publicly accessible instances. Warns on short backup retention and missing deletion protection |
+| `terraform.aws.kms` | `aws_kms_key`, `aws_kms_key_policy` | Symmetric keys without automatic rotation; rotation periods over 365 days; key policies that allow any principal without a condition. Warns on short deletion windows |
 
 ### `terraform.aws.s3`: no public buckets
 
@@ -201,6 +204,31 @@ WARN - plan.json - terraform.aws.rds - aws_rds_cluster.reports: backup_retention
   `aws_rds_cluster_instance` for public access. Aurora Serverless v1 clusters are always encrypted.
 - The backup threshold is `guardrails.min_backup_retention_days` in the data file.
 
+### `terraform.aws.kms`: rotating keys with tight policies
+
+| Rule | Level |
+|------|-------|
+| Symmetric encryption keys set `enable_key_rotation = true` | deny |
+| `rotation_period_in_days` is at most 365 | deny |
+| No key policy statement allows `"*"` (or `{"AWS": "*"}`) without a `Condition` | deny |
+| `deletion_window_in_days` is at least 30 | warn |
+
+```text
+FAIL - plan.json - terraform.aws.kms - aws_kms_key.logs: enable_key_rotation must be true
+FAIL - plan.json - terraform.aws.kms - aws_kms_key.shared: key policy statement "AllowAll" allows any principal without a condition
+WARN - plan.json - terraform.aws.kms - aws_kms_key.shared: deletion_window_in_days is 7; use at least 30 so an accidental deletion can be cancelled
+```
+
+- Asymmetric (`RSA_*`, `ECC_*`) and HMAC keys can't rotate automatically, so they're not
+  required to.
+- A wildcard principal is fine when a condition narrows it, which is the usual way to share a key
+  with a whole AWS Organization (`aws:PrincipalOrgID`). Statements are named by `Sid`, or by
+  position (`#2`) when they have none.
+- Key policies are read from the `policy` argument of `aws_kms_key` and from `aws_kms_key_policy`.
+  Policies that are only known after apply are skipped.
+- A 30-day deletion window gives time to notice and cancel a scheduled deletion; anything encrypted
+  with a deleted key is unrecoverable.
+
 ## Configuration
 
 Policies that need organisation-specific values read them from `data.guardrails`, which conftest
@@ -226,6 +254,8 @@ conftest test --all-namespaces --policy policy --data examples/data plan.json
 | `guardrails.required_tags` | `terraform.aws.tags` | `["Owner", "Environment"]` |
 | `guardrails.tag_values` | `terraform.aws.tags` | `{}` (any value) |
 | `guardrails.min_backup_retention_days` | `terraform.aws.rds` | `7` |
+| `guardrails.max_key_rotation_days` | `terraform.aws.kms` | `365` |
+| `guardrails.min_key_deletion_window_days` | `terraform.aws.kms` | `30` |
 | `guardrails.sensitive_ports` | `terraform.aws.network` | the list above, as `{"22": "SSH", ...}` (port numbers as strings) |
 
 ## How plans are read
@@ -271,7 +301,8 @@ opa-terraform-guardrails/
 │       ├── s3.rego          # terraform.aws.s3
 │       ├── tags.rego        # terraform.aws.tags
 │       ├── network.rego     # terraform.aws.network
-│       └── rds.rego         # terraform.aws.rds
+│       ├── rds.rego         # terraform.aws.rds
+│       └── kms.rego         # terraform.aws.kms
 ├── examples/
 │   ├── data/                # example guardrail settings for --data
 │   └── plans/               # sample `terraform show -json` output, passing and failing
@@ -281,7 +312,6 @@ opa-terraform-guardrails/
 
 ## Roadmap
 
-- [ ] KMS key rotation enabled
 - [ ] `opa test` suites with plan fixtures
 - [ ] CI: `opa fmt`, `opa check`, `opa test` and `conftest verify`
 - [ ] Exceptions via a data file
