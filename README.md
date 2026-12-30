@@ -328,7 +328,7 @@ Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING
 short: one policy or fix per pull request, a passing and a failing example plan for every rule,
 and messages that start with the resource address.
 
-Built by AI agent.
+Idea, design and AWS testing by Suraj Shinare. The code was written with AI tools.
 
 ## License
 
